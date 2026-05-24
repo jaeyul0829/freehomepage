@@ -1,0 +1,163 @@
+        }
+      }
+
+      return turtles[turtles.length - 1];
+    }
+
+    function showTurtle(turtle) {
+      turtleCard.classList.toggle("legend", Boolean(turtle.legend));
+      turtleCard.style.backgroundColor = turtle.color;
+      turtleCard.style.color = turtle.textColor;
+      turtleIcon.className = `turtle-icon ${turtle.style}`;
+      turtleIcon.innerHTML = `
+        <span class="tail"></span>
+        <span class="leg one"></span>
+        <span class="leg two"></span>
+        <span class="leg three"></span>
+        <span class="leg four"></span>
+        <span class="shell"></span>
+        <span class="head"></span>
+        <span class="accessory"></span>
+      `;
+      turtleName.textContent = turtle.name;
+    }
+
+    function playTickSound() {
+      const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioContextConstructor) {
+        return;
+      }
+
+      audioContext ||= new AudioContextConstructor();
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const now = audioContext.currentTime;
+
+      oscillator.type = "triangle";
+      oscillator.frequency.setValueAtTime(340 + Math.random() * 180, now);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.08);
+    }
+
+    function resizeSparkles() {
+      sparkles.width = window.innerWidth;
+      sparkles.height = window.innerHeight;
+    }
+
+    function launchSparkles() {
+      resizeSparkles();
+      particles = [];
+
+      const colors = ["#bef264", "#22c55e", "#38bdf8", "#fde047", "#ffffff"];
+
+      for (let burst = 0; burst < 3; burst += 1) {
+        const x = sparkles.width * (0.34 + burst * 0.16);
+        const y = sparkles.height * (0.3 + Math.random() * 0.18);
+
+        for (let i = 0; i < 34; i += 1) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2 + Math.random() * 5;
+
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 3 + Math.random() * 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1
+          });
+        }
+      }
+
+      requestAnimationFrame(animateSparkles);
+    }
+
+    function animateSparkles() {
+      sparklesContext.clearRect(0, 0, sparkles.width, sparkles.height);
+      particles = particles.filter((particle) => particle.life > 0);
+
+      particles.forEach((particle) => {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.vy += 0.04;
+        particle.life -= 0.018;
+
+        sparklesContext.globalAlpha = Math.max(particle.life, 0);
+        sparklesContext.fillStyle = particle.color;
+        sparklesContext.beginPath();
+        sparklesContext.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+        sparklesContext.fill();
+      });
+
+      sparklesContext.globalAlpha = 1;
+
+      if (particles.length > 0) {
+        requestAnimationFrame(animateSparkles);
+      } else {
+        sparklesContext.clearRect(0, 0, sparkles.width, sparkles.height);
+      }
+    }
+
+    function draw() {
+      if (isDrawing) {
+        return;
+      }
+
+      isDrawing = true;
+      const turtle = pickTurtle();
+      let shuffleCount = 0;
+
+      turtleCard.classList.remove("pop");
+      turtleCard.classList.add("shuffling");
+      drawButton.disabled = true;
+      result.textContent = "거북이가 천천히 걸어오는 중...";
+
+      const shuffleTimer = setInterval(() => {
+        showTurtle(turtles[shuffleCount % turtles.length]);
+        playTickSound();
+        shuffleCount += 1;
+      }, 110);
+
+      setTimeout(() => {
+        clearInterval(shuffleTimer);
+        turtleCard.classList.remove("shuffling");
+        showTurtle(turtle);
+        void turtleCard.offsetWidth;
+        turtleCard.classList.add("pop");
+        result.textContent = `${turtle.name}가 나왔어요!`;
+        drawButton.disabled = false;
+        isDrawing = false;
+
+        if (turtle.legend) {
+          launchSparkles();
+        }
+      }, 900);
+    }
+
+    function renderOdds() {
+      odds.innerHTML = turtles.map((turtle) => `
+        <li>
+          <span class="swatch" style="background: ${turtle.color}"></span>
+          <span>${turtle.icon} ${turtle.name}: ${turtle.chance}%</span>
+        </li>
+      `).join("");
+    }
+
+    window.addEventListener("resize", resizeSparkles);
+    resizeSparkles();
+    drawButton.addEventListener("click", draw);
+    renderOdds();
+  </script>
+</body>
+</html>
